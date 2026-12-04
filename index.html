@@ -3,92 +3,503 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zelion Mines</title>
+  <title>Zelion Games</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body { margin: 0; padding: 16px; font-family: sans-serif; background: #0f172a; color: #f8fafc; }
-    .top, .controls { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-    .top { background: #1e293b; padding: 12px; border-radius: 12px; }
-    select, button { border: none; border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
-    select { background: #1e293b; color: #fff; }
-    .start { background: #22c55e; color: #052e16; flex: 1; }
-    .cashout { background: #eab308; color: #1c1917; }
-    .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
-    .cell { aspect-ratio: 1; border-radius: 10px; background: #1e293b; display: flex; align-items: center; justify-content: center; font-size: 20px; }
-    .safe { background: #15803d; }
-    .mine { background: #dc2626; }
-    .status { margin-top: 10px; font-size: 14px; color: #cbd5e1; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --accent: #22c55e;
+      --accent-2: #3b82f6;
+      --danger: #ef4444;
+      --gold: #facc15;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app { max-width: 480px; margin: 0 auto; }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .player { font-size: 14px; color: var(--muted); }
+    .player strong { color: var(--text); display: block; font-size: 15px; }
+    .balance-box { display: flex; align-items: center; gap: 8px; }
+    .balance { font-weight: 700; color: var(--gold); font-size: 15px; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--card-2);
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-green { background: var(--accent); color: #052e16; }
+    .btn-blue { background: var(--accent-2); }
+    .btn-red { background: var(--danger); }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab.active { background: var(--accent-2); }
+    .panel {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    select, input {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    .status {
+      min-height: 22px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: var(--gold);
+    }
+    .mines-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .cell {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      background: var(--card-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      padding: 0;
+    }
+    .cell.safe { background: #166534; }
+    .cell.mine { background: #991b1b; }
+    .tower-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .wheel-box {
+      text-align: center;
+      padding: 16px 8px;
+    }
+    .wheel-mult {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--gold);
+      margin: 10px 0;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      max-width: 380px;
+    }
+    .packs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="top">
-    <div>Игрок: <strong id="user">Гость</strong></div>
-    <div>Баланс: <strong id="balance">100</strong> ⭐</div>
+  <div class="app">
+    <div class="top-bar">
+      <div class="player">
+        Игрок
+        <strong id="playerName">zelion0</strong>
+      </div>
+      <div class="balance-box">
+        <span class="balance" id="balanceText">186 ⭐</span>
+        <button class="btn-blue" id="openTopupBtn">Пополнить</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-game="mines">💣 Мины</button>
+      <button class="tab" data-game="tower">🏰 Башня</button>
+      <button class="tab" data-game="wheel">🎡 Колесо</button>
+    </div>
+
+    <!-- ИГРА 1: МИНЫ -->
+    <div class="panel" id="game-mines">
+      <div class="controls">
+        <label>Ставка:
+          <select id="minesBet">
+            <option value="10">10 ⭐</option>
+            <option value="25" selected>25 ⭐</option>
+            <option value="50">50 ⭐</option>
+            <option value="100">100 ⭐</option>
+          </select>
+        </label>
+        <label>Мины:
+          <select id="minesCount">
+            <option value="3" selected>3 мины</option>
+            <option value="5">5 мин</option>
+            <option value="8">8 мин</option>
+          </select>
+        </label>
+      </div>
+      <div class="controls">
+        <button class="btn-green" id="minesStartBtn">Новая игра</button>
+        <button class="btn-blue" id="minesCashoutBtn" disabled>Забрать (0 ⭐)</button>
+      </div>
+      <div class="status" id="minesStatus">Нажмите «Новая игра»</div>
+      <div class="mines-grid" id="minesGrid"></div>
+    </div>
+
+    <!-- ИГРА 2: БАШНЯ -->
+    <div class="panel hidden" id="game-tower">
+      <div class="controls">
+        <label>Ставка:
+          <select id="towerBet">
+            <option value="10">10 ⭐</option>
+            <option value="25" selected>25 ⭐</option>
+            <option value="50">50 ⭐</option>
+          </select>
+        </label>
+        <button class="btn-green" id="towerStartBtn">Старт башни</button>
+        <button class="btn-blue" id="towerCashoutBtn" disabled>Забрать</button>
+      </div>
+      <div class="status" id="towerStatus">Поднимайтесь с 1-го этажа вверх</div>
+      <div id="towerBoard"></div>
+    </div>
+
+    <!-- ИГРА 3: КОЛЕСО -->
+    <div class="panel hidden" id="game-wheel">
+      <div class="wheel-box">
+        <div>Выберите ставку и крутите множитель</div>
+        <div class="wheel-mult" id="wheelMult">x1.0</div>
+        <div class="controls" style="justify-content:center;">
+          <select id="wheelBet">
+            <option value="10">10 ⭐</option>
+            <option value="25" selected>25 ⭐</option>
+            <option value="50">50 ⭐</option>
+            <option value="100">100 ⭐</option>
+          </select>
+          <button class="btn-green" id="wheelSpinBtn">Крутить</button>
+        </div>
+        <div class="status" id="wheelStatus">Секторы: x0, x0.5, x1.2, x1.5, x2, x3</div>
+      </div>
+    </div>
   </div>
-  <div class="controls">
-    <select id="bet">
-      <option value="10">Ставка 10 ⭐</option>
-      <option value="25">Ставка 25 ⭐</option>
-    </select>
-    <select id="minesCount">
-      <option value="3">3 мины</option>
-      <option value="5" selected>5 мин</option>
-    </select>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ -->
+  <div class="modal-backdrop" id="topupModal">
+    <div class="modal">
+      <div class="row-between">
+        <strong>Пополнение баланса</strong>
+        <button id="closeTopupBtn">✕</button>
+      </div>
+      <div class="player">Выберите пакет звёзд (демо-начисление для теста; для реальных оплат Stars подключается сервер/бот):</div>
+      <div class="packs">
+        <button class="btn-green" data-add="50">+50 ⭐</button>
+        <button class="btn-green" data-add="100">+100 ⭐</button>
+        <button class="btn-green" data-add="250">+250 ⭐</button>
+        <button class="btn-green" data-add="500">+500 ⭐</button>
+      </div>
+      <div class="controls">
+        <input type="number" id="customAmount" min="1" max="10000" placeholder="Своя сумма ⭐" style="width: 65%;" />
+        <button class="btn-blue" id="addCustomBtn" style="width: 32%;">Добавить</button>
+      </div>
+    </div>
   </div>
-  <div class="controls">
-    <button class="start" id="startBtn">Новая игра</button>
-    <button class="cashout" id="cashoutBtn" disabled>Забрать</button>
-  </div>
-  <div class="status" id="status">Нажмите «Новая игра».</div>
-  <div class="grid" id="grid"></div>
+
   <script>
-    const tg = window.Telegram?.WebApp;
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
       tg.expand();
-      const name = tg.initDataUnsafe?.user?.first_name;
-      if (name) document.getElementById("user").textContent = name;
     }
-    let balance = 100, active = false, bet = 10, mult = 1, mines = new Set(), opened = new Set();
-    const balEl = document.getElementById("balance"), stEl = document.getElementById("status");
-    const gridEl = document.getElementById("grid"), startBtn = document.getElementById("startBtn"), cashBtn = document.getElementById("cashoutBtn");
-    const drawBal = () => balEl.textContent = Math.floor(balance);
-    function drawGrid() {
-      gridEl.innerHTML = "";
+
+    const STORAGE_KEY = "zelion_games_balance_v1";
+    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+    const playerName = tgUser ? (tgUser.username || tgUser.first_name) : "zelion0";
+    document.getElementById("playerName").textContent = playerName;
+
+    let balance = Number(localStorage.getItem(STORAGE_KEY));
+    if (!Number.isFinite(balance) || balance < 0) balance = 186;
+
+    function updateBalance(delta) {
+      balance = Math.max(0, Math.round((balance + delta) * 100) / 100);
+      localStorage.setItem(STORAGE_KEY, String(balance));
+      document.getElementById("balanceText").textContent = `${balance} ⭐`;
+    }
+    updateBalance(0);
+
+    // Вкладки
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const target = tab.dataset.game;
+        ["mines", "tower", "wheel"].forEach((g) => {
+          document.getElementById(`game-${g}`).classList.toggle("hidden", g !== target);
+        });
+      });
+    });
+
+    // Пополнение
+    const topupModal = document.getElementById("topupModal");
+    document.getElementById("openTopupBtn").onclick = () => topupModal.classList.add("open");
+    document.getElementById("closeTopupBtn").onclick = () => topupModal.classList.remove("open");
+    document.querySelectorAll("[data-add]").forEach((btn) => {
+      btn.onclick = () => {
+        const amt = Number(btn.dataset.add);
+        updateBalance(amt);
+        topupModal.classList.remove("open");
+      };
+    });
+    document.getElementById("addCustomBtn").onclick = () => {
+      const val = Number(document.getElementById("customAmount").value);
+      if (val > 0) {
+        updateBalance(val);
+        document.getElementById("customAmount").value = "";
+        topupModal.classList.remove("open");
+      }
+    };
+
+    // МИНЫ
+    let minesActive = false;
+    let minesBetAmt = 0;
+    let minePositions = new Set();
+    let openedSafe = 0;
+
+    function currentMinesPayout() {
+      const m = Number(document.getElementById("minesCount").value);
+      const mult = 1 + openedSafe * (0.28 + m * 0.08);
+      return Math.round(minesBetAmt * mult);
+    }
+
+    function renderMinesGrid(revealAll = false) {
+      const grid = document.getElementById("minesGrid");
+      grid.innerHTML = "";
       for (let i = 0; i < 25; i++) {
-        const d = document.createElement("div");
-        d.className = "cell";
-        d.onclick = () => clickCell(i, d);
-        gridEl.appendChild(d);
+        const btn = document.createElement("button");
+        btn.className = "cell";
+        if (btn.dataset.opened === "1") {
+          btn.classList.add("safe");
+          btn.textContent = "⭐";
+        } else if (revealAll && minePositions.has(i)) {
+          btn.classList.add("mine");
+          btn.textContent = "💣";
+        }
+        btn.onclick = () => {
+          if (!minesActive || btn.dataset.opened === "1") return;
+          if (minePositions.has(i)) {
+            minesActive = false;
+            btn.classList.add("mine");
+            btn.textContent = "💣";
+            document.getElementById("minesCashoutBtn").disabled = true;
+            document.getElementById("minesCashoutBtn").textContent = "Забрать (0 ⭐)";
+            document.getElementById("minesStatus").textContent = "Подорвались на мине!";
+            renderMinesGrid(true);
+          } else {
+            btn.dataset.opened = "1";
+            btn.classList.add("safe");
+            btn.textContent = "⭐";
+            openedSafe += 1;
+            const win = currentMinesPayout();
+            const cashBtn = document.getElementById("minesCashoutBtn");
+            cashBtn.disabled = false;
+            cashBtn.textContent = `Забрать (${win} ⭐)`;
+            document.getElementById("minesStatus").textContent = `Открыто безопасных клеток: ${openedSafe}`;
+          }
+        };
+        grid.appendChild(btn);
       }
     }
-    startBtn.onclick = () => {
-      bet = Number(document.getElementById("bet").value);
-      const cnt = Number(document.getElementById("minesCount").value);
-      if (balance < bet) return stEl.textContent = "Не хватает звёзд.";
-      balance -= bet; drawBal(); active = true; mult = 1; opened.clear(); mines.clear();
-      while (mines.size < cnt) mines.add(Math.floor(Math.random() * 25));
-      drawGrid(); cashBtn.disabled = true; stEl.textContent = "Открывайте клетки!";
-    };
-    function clickCell(i, d) {
-      if (!active || opened.has(i)) return;
-      opened.add(i);
-      if (mines.has(i)) {
-        d.className = "cell mine"; d.textContent = "💣"; active = false; cashBtn.disabled = true;
-        stEl.textContent = "Мина! Раунд окончен."; return;
+
+    document.getElementById("minesStartBtn").onclick = () => {
+      const bet = Number(document.getElementById("minesBet").value);
+      if (balance < bet) {
+        document.getElementById("minesStatus").textContent = "Недостаточно звёзд — нажмите «Пополнить»";
+        return;
       }
-      d.className = "cell safe"; d.textContent = "⭐";
-      mult = Number((mult * 1.18).toFixed(2));
-      cashBtn.disabled = false;
-      stEl.textContent = `Множитель x${mult} — можно забрать ${Math.floor(bet * mult)} ⭐`;
-    }
-    cashBtn.onclick = () => {
-      if (!active || !opened.size) return;
-      const win = Math.floor(bet * mult);
-      balance += win; drawBal(); active = false; cashBtn.disabled = true;
-      stEl.textContent = `Выигрыш ${win} ⭐ забран!`;
+      updateBalance(-bet);
+      minesBetAmt = bet;
+      openedSafe = 0;
+      minesActive = true;
+      minePositions = new Set();
+      const count = Number(document.getElementById("minesCount").value);
+      while (minePositions.size < count) {
+        minePositions.add(Math.floor(Math.random() * 25));
+      }
+      document.getElementById("minesCashoutBtn").disabled = true;
+      document.getElementById("minesCashoutBtn").textContent = "Забрать (0 ⭐)";
+      document.getElementById("minesStatus").textContent = "Выберите клетку без мины";
+      renderMinesGrid(false);
     };
-    drawGrid();
+
+    document.getElementById("minesCashoutBtn").onclick = () => {
+      if (!minesActive || openedSafe === 0) return;
+      const win = currentMinesPayout();
+      updateBalance(win);
+      minesActive = false;
+      document.getElementById("minesCashoutBtn").disabled = true;
+      document.getElementById("minesCashoutBtn").textContent = "Забрать (0 ⭐)";
+      document.getElementById("minesStatus").textContent = `Выигрыш ${win} ⭐ забран!`;
+      renderMinesGrid(true);
+    };
+    renderMinesGrid(false);
+
+    // БАШНЯ (5 этажей, по 3 клетки, 1 мина на этаж)
+    let towerActive = false;
+    let towerBetAmt = 0;
+    let towerFloor = 0;
+    let towerMines = [];
+
+    function renderTowerBoard() {
+      const board = document.getElementById("towerBoard");
+      board.innerHTML = "";
+      for (let floor = 4; floor >= 0; floor--) {
+        const row = document.createElement("div");
+        row.className = "tower-row";
+        for (let col = 0; col < 3; col++) {
+          const btn = document.createElement("button");
+          btn.className = "cell";
+          const isCurrent = towerActive && floor === towerFloor;
+          btn.textContent = isCurrent ? `Этаж ${floor + 1}` : "·";
+          btn.disabled = !isCurrent;
+          btn.onclick = () => {
+            if (!isCurrent) return;
+            if (towerMines[floor] === col) {
+              towerActive = false;
+              btn.classList.add("mine");
+              btn.textContent = "💣";
+              document.getElementById("towerCashoutBtn").disabled = true;
+              document.getElementById("towerStatus").textContent = `Мина на ${floor + 1} этаже! Попытка сгорела.`;
+            } else {
+              btn.classList.add("safe");
+              btn.textContent = "⭐";
+              towerFloor += 1;
+              const win = Math.round(towerBetAmt * (1 + towerFloor * 0.45));
+              const cashBtn = document.getElementById("towerCashoutBtn");
+              cashBtn.disabled = false;
+              cashBtn.textContent = `Забрать (${win} ⭐)`;
+              if (towerFloor === 5) {
+                updateBalance(win);
+                towerActive = false;
+                cashBtn.disabled = true;
+                document.getElementById("towerStatus").textContent = `Вершина покорена! Выигрыш ${win} ⭐`;
+              } else {
+                document.getElementById("towerStatus").textContent = `Этаж пройден! Текущий выигрыш: ${win} ⭐`;
+                renderTowerBoard();
+              }
+            }
+          };
+          row.appendChild(btn);
+        }
+        board.appendChild(row);
+      }
+    }
+
+    document.getElementById("towerStartBtn").onclick = () => {
+      const bet = Number(document.getElementById("towerBet").value);
+      if (balance < bet) {
+        document.getElementById("towerStatus").textContent = "Недостаточно звёзд — нажмите «Пополнить»";
+        return;
+      }
+      updateBalance(-bet);
+      towerBetAmt = bet;
+      towerFloor = 0;
+      towerActive = true;
+      towerMines = Array.from({ length: 5 }, () => Math.floor(Math.random() * 3));
+      document.getElementById("towerCashoutBtn").disabled = true;
+      document.getElementById("towerCashoutBtn").textContent = "Забрать";
+      document.getElementById("towerStatus").textContent = "Выберите клетку на 1-м этаже";
+      renderTowerBoard();
+    };
+
+    document.getElementById("towerCashoutBtn").onclick = () => {
+      if (!towerActive || towerFloor === 0) return;
+      const win = Math.round(towerBetAmt * (1 + towerFloor * 0.45));
+      updateBalance(win);
+      towerActive = false;
+      document.getElementById("towerCashoutBtn").disabled = true;
+      document.getElementById("towerStatus").textContent = `Забрано ${win} ⭐!`;
+      renderTowerBoard();
+    };
+    renderTowerBoard();
+
+    // КОЛЕСО
+    const wheelSectors = [0, 0.5, 1.2, 1.5, 2, 3];
+    document.getElementById("wheelSpinBtn").onclick = () => {
+      const bet = Number(document.getElementById("wheelBet").value);
+      if (balance < bet) {
+        document.getElementById("wheelStatus").textContent = "Недостаточно звёзд — нажмите «Пополнить»";
+        return;
+      }
+      updateBalance(-bet);
+      const spinBtn = document.getElementById("wheelSpinBtn");
+      spinBtn.disabled = true;
+      let ticks = 0;
+      const timer = setInterval(() => {
+        const m = wheelSectors[ticks % wheelSectors.length];
+        document.getElementById("wheelMult").textContent = `x${m}`;
+        ticks += 1;
+        if (ticks >= 14) {
+          clearInterval(timer);
+          const finalMult = wheelSectors[Math.floor(Math.random() * wheelSectors.length)];
+          document.getElementById("wheelMult").textContent = `x${finalMult}`;
+          const win = Math.round(bet * finalMult);
+          if (win > 0) updateBalance(win);
+          document.getElementById("wheelStatus").textContent =
+            win > 0 ? `Выпало x${finalMult}! Начислено ${win} ⭐` : `Выпало x0 — ставка сгорела`;
+          spinBtn.disabled = false;
+        }
+      }, 90);
+    };
   </script>
 </body>
 </html>
