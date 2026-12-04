@@ -504,7 +504,36 @@ loadBalance();
           spinBtn.disabled = false;
         }
       }, 90);
-    };
+async function startStarInvoice(stars) {
+  const amount = Math.round(Number(stars));
+  if (!Number.isFinite(amount) || amount < 1) return;
+
+  const res = await fetch(`${API_BASE}/api/create-invoice`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId, stars: amount })
+  });
+  const data = await res.json();
+
+  if (tg && typeof tg.openInvoice === "function" && data.invoiceUrl) {
+    tg.openInvoice(data.invoiceUrl, async (status) => {
+      if (status === "paid") {
+        await loadBalance();
+      }
+    });
+  }
+}
+
+document.querySelectorAll("[data-add]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    startStarInvoice(btn.getAttribute("data-add"));
+  });
+});
+
+document.getElementById("addCustomBtn")?.addEventListener("click", () => {
+  const val = document.getElementById("customAmount")?.value;
+  startStarInvoice(val);
+});
   </script>
 </body>
 </html>
