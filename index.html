@@ -263,7 +263,7 @@
     }
 
 const API_BASE = "https://zelion-backend.onrender.com";
-tg?.initDataUnsafe?.user?.id || "12345"
+const userId = tg?.initDataUnsafe?.user?.id || "12345";
 
 let balance = 0;
 
@@ -295,24 +295,28 @@ loadBalance();
     });
 
     // Пополнение
-    const topupModal = document.getElementById("topupModal");
-    document.getElementById("openTopupBtn").onclick = () => topupModal.classList.add("open");
-    document.getElementById("closeTopupBtn").onclick = () => topupModal.classList.remove("open");
-    document.querySelectorAll("[data-add]").forEach((btn) => {
-      btn.onclick = () => {
-        const amt = Number(btn.dataset.add);
-        updateBalance(amt);
-        topupModal.classList.remove("open");
-      };
-    });
-    document.getElementById("addCustomBtn").onclick = () => {
-      const val = Number(document.getElementById("customAmount").value);
-      if (val > 0) {
-        updateBalance(val);
-        document.getElementById("customAmount").value = "";
-        topupModal.classList.remove("open");
-      }
-    };
+const topupModal = document.getElementById("topupModal");
+document.getElementById("openTopupBtn")?.addEventListener("click", () => {
+  topupModal?.classList.add("open");
+});
+document.getElementById("closeTopupBtn")?.addEventListener("click", () => {
+  topupModal?.classList.remove("open");
+});
+
+document.querySelectorAll("[data-add]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    startStarInvoice(btn.getAttribute("data-add"));
+    topupModal?.classList.remove("open");
+  });
+});
+
+document.getElementById("addCustomBtn")?.addEventListener("click", () => {
+  const val = document.getElementById("customAmount")?.value;
+  startStarInvoice(val);
+  document.getElementById("customAmount").value = "";
+  topupModal?.classList.remove("open");
+});
+    
 
     // МИНЫ
     let minesActive = false;
