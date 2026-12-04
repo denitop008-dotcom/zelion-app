@@ -262,20 +262,25 @@
       tg.expand();
     }
 
-    const STORAGE_KEY = "zelion_games_balance_v1";
-    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
-    const playerName = tgUser ? (tgUser.username || tgUser.first_name) : "zelion0";
-    document.getElementById("playerName").textContent = playerName;
+const API_BASE = "https://zelion-backend.onrender.com";
+tg?.initDataUnsafe?.user?.id || "12345"
 
-    let balance = Number(localStorage.getItem(STORAGE_KEY));
-    if (!Number.isFinite(balance) || balance < 0) balance = 186;
+let balance = 0;
 
-    function updateBalance(delta) {
-      balance = Math.max(0, Math.round((balance + delta) * 100) / 100);
-      localStorage.setItem(STORAGE_KEY, String(balance));
-      document.getElementById("balanceText").textContent = `${balance} ⭐`;
-    }
-    updateBalance(0);
+function updateBalance(delta) {
+  balance = Math.max(0, Math.round((balance + delta) * 100) / 100);
+  document.getElementById("balanceText").textContent = `${balance} ⭐`;
+}
+
+async function loadBalance() {
+  const res = await fetch(`${API_BASE}/api/balance?userId=${encodeURIComponent(userId)}`);
+  const data = await res.json();
+  balance = Number(data.balance) || 0;
+  document.getElementById("balanceText").textContent = `${balance} ⭐`;
+}
+
+loadBalance();
+    
 
     // Вкладки
     document.querySelectorAll(".tab").forEach((tab) => {
